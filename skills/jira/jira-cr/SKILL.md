@@ -22,6 +22,7 @@ User-invoked: `/jira-cr` — use this skill explicitly when asked to create a CR
 2. **Detect Previous CR Summary**:
 
    - Scan the existing comments for a previously posted CR summary — detect it by its banner line ("AI-generated CR summary" for a first summary, "Updated CR summary" for an update) or by a `Story & CR` heading at any level. Comment bodies may come back in a different markup, so do not rely on a literal `#` prefix. If several match, use the most recent one.
+   - Exclude format-test comments from summary detection, including comments explicitly labeled `ทดสอบรูปแบบ HTML` or `HTML format test`. They are examples, not prior CR summaries.
    - Note the previous summary's comment ID, posted date, language, and any details it carries that cannot be regenerated from the diff (e.g., screenshots).
 3. **Resolve and Read the Change Scope**:
 
@@ -64,13 +65,10 @@ User-invoked: `/jira-cr` — use this skill explicitly when asked to create a CR
    ```
 
    - Number the rows but do not write `AC1` or `AC2` labels. Describe each criterion directly.
-   - **Atlassian Document Format (ADF)** is the publishing format. The Markdown template defines content and order, not the literal body syntax. Build a JSON document with `version: 1`, `type: "doc"`, and ordered `content` nodes.
-     - Use `heading` and `paragraph` nodes for sections. Use `table`, `tableRow`, `tableHeader`, and `tableCell` nodes for both tables, with one numbered criterion per Summary table row.
-     - Apply both `strong` and `textColor` marks to the level-1 `Story & CR` heading, using `#36b37e`.
-     - Keep table-cell content in valid ADF block nodes. See [ADF document structure](https://developer.atlassian.com/cloud/jira/platform/apis/document/structure/), [ADF table node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/table/), and [ADF textColor mark](https://developer.atlassian.com/cloud/jira/platform/apis/document/marks/textColor/).
-   - **Publish through Atlassian MCP with ADF**: use the Atlassian MCP comment tool whose `contentFormat` accepts `adf` (for example `addCommentToJiraIssue`). Inspect its live schema first, set `contentFormat: "adf"`, and pass the ADF document in the shape `commentBody` expects; when `commentBody` is a string, send the serialized JSON document.
-     - Do not use a comment tool that offers only `markdown` or `html` (for example `addOrEditJiraIssueComment`) for this summary.
-     - If no available Atlassian MCP comment tool accepts ADF, do not publish. Return the ADF draft and tell the user which tools were checked.
+   - **HTML is the comment format.** The Markdown template defines content and order. Build the comment as HTML with paragraphs, an `<h1>` for `Story & CR`, and two tables using `<table>`, `<tr>`, `<th>`, and `<td>`. Use bold and color `#36b37e` for the heading where supported by the tool's format guide. Keep one numbered criterion per Summary table row.
+   - **Publish through Atlassian MCP with HTML**: inspect the live schema of a comment creation tool accepting `contentFormat: "html"` (for example `addOrEditJiraIssueComment`). Before authoring tables or inline media, obtain its HTML format guide (for that tool, call the generic operation runner with `name=getContentFormatGuide` and `inputs={toolName: "addOrEditJiraIssueComment"}`). Follow the supported HTML shapes, pass the HTML string as `commentBody`, and set `contentFormat: "html"`. Omit `commentId` to create a new comment.
+     - Escape dynamic text and attribute values. Use the guide's supported media markup for images in their intended cells; preserve existing evidence only when it is valid and accessible.
+     - If HTML is unsupported or the HTML feature is disabled, do not send HTML as Markdown or literal text. Return the HTML draft and explain which tool or capability was unavailable.
    - **Write for the whole team** (developers, BA, QA). A reader should understand each row without reading the code:
      - Describe each row from the user's side: what the user does and what they see, using screen names. Explain any technical term you cannot avoid.
      - Write each status in plain language, in the summary's language. In Thai use `ทำแล้ว ทดสอบผ่าน`, `ทำแล้ว ทดสอบไม่ผ่าน`, `ทำแล้ว ยังไม่ได้ทดสอบ`, `ทำบางส่วน`, `มีอยู่เดิมก่อนการ์ดนี้`, or `ยังยืนยันไม่ได้`. Use a tested status only when a check was actually run or reported, and always state the result. Add the scope in a few words, and the source when someone else ran it, for example `ทดสอบผ่านบน UAT โดย QA (comment 170406)`. Never write a bare `ทดสอบแล้ว`. Reading the code is not a test.
@@ -82,7 +80,7 @@ User-invoked: `/jira-cr` — use this skill explicitly when asked to create a CR
 
    - **First CR summary on the ticket**: add a brief line at the top stating that this is an AI-generated CR summary based on the inspected change scope. Keep the words `AI-generated CR summary` in English exactly as written, whatever the summary's language; the next run finds this comment by them.
    - **A previous CR summary already exists**: the new comment must reference the old one so readers can follow the update history:
-     - Open with an update banner instead of the first-time line, as the first `paragraph` node, e.g. `🔄 Updated CR summary — supersedes the previous summary posted on 2026-08-19 (comment 400128).` Keep the words `Updated CR summary` in English exactly as written. Link to the previous comment when possible: `https://<site>.atlassian.net/browse/<TICKET>?focusedCommentId=<commentId>#comment-<commentId>`.
+     - Open with an update banner instead of the first-time line, as the first HTML paragraph, e.g. `🔄 Updated CR summary — supersedes the previous summary posted on 2026-08-19 (comment 400128).` Keep the words `Updated CR summary` in English exactly as written. Link to the previous comment when possible: `https://<site>.atlassian.net/browse/<TICKET>?focusedCommentId=<commentId>#comment-<commentId>`.
      - Do not add a changes section. Update the tables in place. If the previous summary says something the current code contradicts, correct it in the table and name the correction in the banner line.
      - Carry forward still-valid information from the previous summary that the diff cannot regenerate (e.g., screenshots) — if they still apply, state so explicitly instead of silently dropping them.
      - Keep the same language as the previous summary unless the user asks for a different language.
@@ -91,7 +89,7 @@ User-invoked: `/jira-cr` — use this skill explicitly when asked to create a CR
    - Prepare the complete comment first. A request to summarize or review ends with a local draft unless publication was explicitly requested. If the user already asked to post it, continue without asking again. If publication is needed but not yet authorized, request approval only for the completed, reviewable draft.
    - Before publishing, confirm the issue and re-read relevant prior summaries to avoid duplicates or superseding a newer update. If the selected changes moved since analysis, refresh the evidence and draft first.
    - Preserve existing comments; this workflow creates a linked follow-up comment rather than deleting or overwriting history.
-   - Publish the ADF comment to the verified issue through the Atlassian MCP comment tool selected above.
+   - Publish the HTML comment to the verified issue through the Atlassian MCP comment tool selected above.
 
 7. **Verify the Result**:
 
