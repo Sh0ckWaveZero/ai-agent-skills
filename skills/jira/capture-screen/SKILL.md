@@ -141,7 +141,7 @@ Alternatively, set `caption` to an Atlassian Document Format (ADF) version 1 `do
 ]
 ```
 
-Run `node scripts/shoot.mjs <ISSUE-KEY>`. This reads all matching raw images and writes captioned images to `<dir>/out/`. It leaves `<dir>/raw/` unchanged and does not open the captured state. Verify the page and raw images before running it. Choose `format` as `png`, `webp`, or `jpeg`; `quality` applies to WebP and JPEG.
+Run `node scripts/shoot.mjs <ISSUE-KEY>`. This reads all matching raw images and writes captioned images to `<dir>/out/`. It leaves `<dir>/raw/` unchanged and does not open the captured state. Verify the page and raw images before running it. Use `format: "webp"` and `quality: 100` by default; retain PNG raw images. WebP quality 100 is lossy. If the destination cannot display WebP or requires lossless output, use `format: "png"`. Inspect text and numbers in the exported image.
 
 The script adds an address strip from `baseUrl` and the shot's `url`, excluding query and hash. Set `showUrl` to false to omit it. To trim the bottom, lower `clip.height` and rerun the script. Never use a caption or URL that misrepresents the captured state.
 

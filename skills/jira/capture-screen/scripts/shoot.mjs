@@ -13,8 +13,8 @@
 //     "captionPath": "/en",                         // any public-ish app route, loads the app fonts
 //     "viewport": { "width": 1440, "height": 900 },
 //     "scale": 2,                                   // 1 with a 1920x1080 viewport = true 1080p
-//     "format": "png",                              // "png" | "webp" | "jpeg" (extension follows)
-//     "quality": 95,                                // webp/jpeg only
+//     "format": "webp",                             // "png" | "webp" | "jpeg" (extension follows)
+//     "quality": 100,                               // webp/jpeg only; WebP is lossy
 //     "captionFont": "var(--font-body), system-ui, sans-serif",  // optional; default is the system UI font
 //     "hideSelectors": ["nextjs-portal"],           // optional CSS selectors hidden before shooting (dev overlays)
 //     "shots": [{
@@ -271,10 +271,10 @@ await send('Emulation.setDeviceMetricsOverride', {
   mobile: false,
 });
 
-// spec.format: "png" (default), "webp" or "jpeg"; spec.quality 1-100 for webp/jpeg.
-const format = spec.format || 'png';
+// spec.format: "webp" (default), "png" or "jpeg"; spec.quality 1-100 for webp/jpeg.
+const format = spec.format || 'webp';
 const ext = format === 'jpeg' ? 'jpg' : format;
-const quality = spec.quality || 95;
+const quality = spec.quality ?? 100;
 const stem = (file) => file.replace(/\.[a-z0-9]+$/i, '');
 const mimeOf = (name) => ({ png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg' })[name.split('.').pop().toLowerCase()];
 const png = async (clip) => {
