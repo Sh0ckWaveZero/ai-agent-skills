@@ -5,15 +5,15 @@ description: Capture sharp, captioned screenshots of a feature running in the br
 
 # Capture Screen
 
-Create clear, captioned screenshot files for a Jira story's acceptance criteria (AC). Use `agent-browser` to control the page and capture every raw image. Use `shoot.mjs` to add captions; it reads the raw images and never takes a screenshot itself.
+Create clear, captioned screenshot files for a Jira story's acceptance criteria (AC). Use either `agent-browser` or Chrome DevTools MCP to control the page and capture raw images. Use `shoot.mjs` to add captions; it reads the raw images and never takes a screenshot itself.
 
 Script paths below are relative to this skill's directory, the one that holds this `SKILL.md`. Run them from there or prefix that directory.
 
 ## Requirements
 
-- Node 22+, `agent-browser`, and Chrome, Chromium, or Edge for captioning. Set `CHROME=<path>` if the caption script cannot find the browser.
-- If the CLI is missing, install it with `npm install -g agent-browser`, or substitute `npx --yes agent-browser` for `agent-browser` below. If its browser is missing, run `agent-browser install` (or `npx --yes agent-browser install`).
-- Run `agent-browser skills get core` for the installed version's instructions. See the [quick start](https://agent-browser.dev/quick-start).
+- Node 22+ and Chrome, Chromium, or Edge for captioning. For capture, use `agent-browser` or Chrome DevTools MCP with filesystem access to `<dir>/raw`. Set `CHROME=<path>` if the caption script cannot find the browser.
+- When using `agent-browser`, if the CLI is missing, install it with `npm install -g agent-browser`, or substitute `npx --yes agent-browser` for `agent-browser` below. If its browser is missing, run `agent-browser install` (or `npx --yes agent-browser install`).
+- When using `agent-browser`, run `agent-browser skills get core` for the installed version's instructions. See the [quick start](https://agent-browser.dev/quick-start).
 - Python 3 is needed only for the optional login redirect. On Windows, use `py -3 -I` or `python -I` if `python3` is unavailable.
 
 Report installation or browser access failures. Do not claim the page was verified if it could not be opened.
@@ -31,24 +31,37 @@ Do not choose another output directory. The directory can contain login credenti
 
 ## 2. Open the app
 
-Use an existing authorized `agent-browser` session if available. Otherwise, create a named session. Replace `<SESSION>` with that name in every command and keep the session open until all screenshots are captured. This preserves sessionStorage during the run.
+Use `agent-browser` by default. Choose Chrome DevTools MCP when the user requests it, an authorized Chrome session is already available, or console/network inspection is needed. If the selected tool cannot access the page or save a usable image, use the other and verify the state again. Use one tool per captured state. The tools do not automatically share browser sessions, tabs, cookies, sessionStorage, page IDs, or element references. Use both only after verifying they control the same page and state; otherwise open and verify the state separately without transferring credentials.
+
+For Chrome DevTools MCP, list pages and select an authorized page, or open a new page. Keep its page ID for all calls. Use the optional redirect below only if needed, opening the local redirect in that page. Do not close a user-owned page.
+
+For `agent-browser`, use an existing authorized session if available. Otherwise, create a named session. Replace `<SESSION>` with that name in every command and keep the session open until all screenshots are captured. This preserves sessionStorage during the run.
 
 For a public page, open its URL directly. If the project requires a session helper:
 
 1. Tell the user if the helper signs other sessions out. Do not rerun it needlessly.
 2. Write the helper's JSON output to `<dir>/s.json`. Never print the login URL or token.
-3. Run `scripts/launch-redirect.py <ISSUE-KEY>` in the background, then open `http://127.0.0.1:9777/` with `agent-browser --session <SESSION> open`.
+3. Run `scripts/launch-redirect.py <ISSUE-KEY>` in the background, then open `http://127.0.0.1:9777/` with the selected capture tool.
 
 The redirect consumes `s.json` once, including on failed navigation. A busy port does not consume it. The separate caption browser does not share the interactive session, so its caption page must be independently accessible.
 
 ## 3. Capture each state
 
+For `agent-browser`:
+
 1. Set the viewport with `agent-browser --session <SESSION> set viewport <width> <height> <scale>`. Use scale 2 when the raw image needs more detail.
 2. Open the page and run `agent-browser --session <SESSION> snapshot -i`. Use the returned refs with commands such as `click`, `fill`, and `select`.
-3. After navigation or a page change, take another snapshot. Refs can change. Wait for the expected state with `wait --text "expected text"` or an appropriate selector. If the wait fails, do not report the shot as verified.
+3. After navigation or a page change, take another snapshot before using refs; refs can change. Avoid full-page snapshots when an interactive or scoped snapshot is sufficient. Wait for the expected state with `wait --text "expected text"` or an appropriate selector. If the wait fails, do not report the shot as verified.
 4. Read visible numbers using `get text`. Hide development overlays before capture. Save each image with `agent-browser --session <SESSION> screenshot "<dir>/raw/NN-slug.png"`.
 5. Inspect each raw image. Record its actual route without credentials. Never put tokens in `shots.json`.
 6. While the state is still open, record the rectangle of every element a step will point at. See [Annotate only when useful](#annotate-only-when-useful).
+
+For Chrome DevTools MCP, inspect the live tool schemas and:
+
+1. Set `emulate` viewport to `<width>x<height>x<scale>` on the selected `pageId`; verify the actual viewport and device pixel ratio with `evaluate_script`. Emulation calls replace other emulation settings.
+2. Use `take_snapshot`, then the latest UIDs with `click` or `fill`; take a fresh snapshot after changes before reusing UIDs. When possible, return only the relevant text or element data rather than repeatedly reading the full page. Use `wait_for` with `visible: true` and inspect the expected state. A failed wait is not verification.
+3. Read visible text and element rectangles from the same page with `evaluate_script`. Hide development overlays. Capture the viewport with `take_screenshot`, `format: "png"`, and an absolute `filePath` of `<dir>/raw/NN-slug.png`. Verify the file is accessible to the caption script; a path on a remote MCP host may not be local. If unavailable, use a supported file transfer or another capture tool and verify the state again.
+4. Inspect the raw image and record its credential-free route and the rectangles for any steps. Use viewport screenshots so frame coordinates and the crop share the same origin.
 
 Capture the intended region at the top left of the viewport. The caption script trims only from the bottom of a raw image, and does not use `clip.x` or `clip.y`. Do not hide an AC mismatch by cropping.
 
@@ -84,6 +97,8 @@ Read the rectangle from the page while the state is open. Do not estimate it fro
 ```bash
 agent-browser --session <SESSION> eval "(() => { const el = document.querySelector('<selector>'); const r = el.getBoundingClientRect(); return JSON.stringify({ x: r.x, y: r.y, width: r.width, height: r.height, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) }); })()"
 ```
+
+With Chrome DevTools MCP, pass the same function body to `evaluate_script` on the capture page, or pass an element UID as an argument and read its `getBoundingClientRect()` and computed radius.
 
 Set `radius` to the element's own corner radius so the outline follows its shape. Use half the height for a pill or a circle. The default is 4. The script draws the outline 2 CSS pixels outside the element, in red with a white edge for contrast. Where the element touches the edge of the crop, the outline moves inward so all four sides stay visible.
 
@@ -135,6 +150,6 @@ The script adds an address strip from `baseUrl` and the shot's `url`, excluding 
 - Open the output images. Check the crop, resolution, caption, Thai text, and displayed numbers. Check that each frame follows its element's edge and that no pin covers evidence. Check that relevant subtotals add up. The output width is `scale` times `clip.width`; the raw image must have enough detail.
 - Check the script's `loaded fonts:` output when using an app font. Thai text must not render as boxes.
 - Report AC mismatches, states not captured or not tried, and any session invalidated. Use only test or seed data. Blur or skip real patient data, or disclose that apparent test data was not verified.
-- Close the browser with `agent-browser --session <SESSION> close` only if you created that session for this task. After a caption-script crash, run `node scripts/shoot.mjs <ISSUE-KEY> --clean` to remove its profile. `--keep-profile` retains it.
+- Close an `agent-browser` session or Chrome DevTools page only if you created it for this task; preserve user-owned sessions and pages. After a caption-script crash, run `node scripts/shoot.mjs <ISSUE-KEY> --clean` to remove its profile. `--keep-profile` retains it.
 - Deliver the files in AC order with their captions. Use `SendUserFile` if available. Otherwise run `node scripts/shoot.mjs <ISSUE-KEY> --reveal` and provide the absolute `out` directory path.
 - Name outputs `NN-slug.<ext>` and use the same names in CR cells, for example `รอแนบภาพ: 01-stock.webp`. Do not attach files to Jira unless the user asks.
