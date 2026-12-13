@@ -48,6 +48,7 @@
 import { spawn } from 'node:child_process';
 import { chmodSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { prepareShots } from './prepare-shots.mjs';
 import { screenDir } from './screen-dir.mjs';
 
 const issueKey = process.argv[2];
@@ -100,7 +101,6 @@ const findChrome = () => {
   if (!found) throw new Error('Chrome/Edge not found. Set CHROME=<path to chrome executable>.');
   return found;
 };
-const CHROME = findChrome();
 const spec = JSON.parse(readFileSync(join(dir, 'shots.json'), 'utf8'));
 const adfNodes = new Set(['doc', 'paragraph', 'heading', 'bulletList', 'orderedList', 'listItem', 'text', 'hardBreak']);
 const adfMarks = new Set(['strong', 'em', 'underline', 'strike', 'code', 'subsup']);
@@ -136,7 +136,6 @@ function pinTip(shot, step) {
   if (step.pin !== undefined && !pinSides.includes(step.pin)) {
     throw new Error(`${shot.file}: step pin must be one of ${pinSides.join(', ')}`);
   }
-  const scale = spec.scale || 2;
   // Snap the frame outward to whole device pixels so its straight edges render without blur.
   const left = Math.floor(f.x * scale) / scale;
   const top = Math.floor(f.y * scale) / scale;
@@ -162,7 +161,8 @@ function pinTip(shot, step) {
   if (!side) throw new Error(`${shot.file}: no room in the clip for the pin of step "${step.text}"`);
   return { ...tips[side], side, grow: pinGrowth[side] };
 }
-for (const shot of spec.shots || []) {
+const { format, quality, vp, scale, rawShots } = prepareShots(dir, spec);
+for (const shot of rawShots) {
   const clip = shot.clip || {};
   if (![clip.width, clip.height].every((n) => Number.isFinite(n) && n > 0)) {
     throw new Error(`${shot.file}: clip needs a positive width and height`);
@@ -184,8 +184,7 @@ for (const shot of spec.shots || []) {
     validateAdf(shot.caption);
   }
 }
-const vp = spec.viewport || { width: 1440, height: 900 };
-const scale = spec.scale || 2;
+const CHROME = findChrome();
 const font = spec.captionFont || 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const hideCss = (spec.hideSelectors || []).length ? `${spec.hideSelectors.join(', ')} { display: none !important; }` : '';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -248,6 +247,7 @@ const send = (method, params = {}) =>
   });
 const evaluate = async (expression) => {
   const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
   return r.result.value;
 };
 const waitFor = async (expression, ms = 40000) => {
@@ -271,13 +271,7 @@ await send('Emulation.setDeviceMetricsOverride', {
   mobile: false,
 });
 
-// spec.format: "webp" (default), "png" or "jpeg"; spec.quality 1-100 for webp/jpeg.
-const format = spec.format || 'webp';
-const ext = format === 'jpeg' ? 'jpg' : format;
-const quality = spec.quality ?? 100;
-const stem = (file) => file.replace(/\.[a-z0-9]+$/i, '');
-const mimeOf = (name) => ({ png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg' })[name.split('.').pop().toLowerCase()];
-const png = async (clip) => {
+const capture = async (clip) => {
   const r = await send('Page.captureScreenshot', {
     format,
     ...(format === 'png' ? {} : { quality }),
@@ -286,17 +280,6 @@ const png = async (clip) => {
   });
   return Buffer.from(r.data, 'base64');
 };
-
-const rawShots = [];
-for (const s of spec.shots) {
-  s.outName = `${stem(s.file)}.${ext}`;
-  // Use whatever raw exists (any format), e.g. PNG raws captioned as WebP.
-  const rawName = [s.outName, ...['png', 'webp', 'jpg', 'jpeg'].map((e) => `${stem(s.file)}.${e}`)].find((n) =>
-    existsSync(join(dir, 'raw', n)),
-  );
-  if (!rawName) throw new Error(`no raw for ${s.file} in ${join(dir, 'raw')}`);
-  rawShots.push({ ...s, buf: readFileSync(join(dir, 'raw', rawName)), mime: mimeOf(rawName) });
-}
 
 // Caption: overlay on an app page so the app's own web font applies.
 await goto(spec.baseUrl + (spec.captionPath || '/'));
@@ -433,7 +416,7 @@ for (const s of rawShots) {
     });
     await sleep(300);
   }
-  const buf = await png({ x: 0, y: 0, width, height });
+  const buf = await capture({ x: 0, y: 0, width, height });
   writeFileSync(join(dir, 'out', s.outName), buf);
   console.log(`ok ${s.outName}`);
 }

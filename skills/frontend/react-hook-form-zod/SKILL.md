@@ -25,7 +25,7 @@ Read [advanced patterns](references/advanced-patterns.md) only for multi-step fo
 
 ## 3. Verify the behavior
 
-Run repository-required checks and relevant tests for the actual changed form. Verify valid/invalid submission, error placement, request shape, server rejection, and retry behavior. For multi-step forms verify forward/back navigation retains intended values; for arrays verify remove/reorder affects the intended item. Check transformed input/output types with TypeScript.
+Run repository-required checks and relevant tests for the actual changed form. Verify valid/invalid submission, error placement, request shape, server rejection, and retry behavior. Edit a saved value and check that the old success message disappears. Ensure pending responses cannot label newer edits as saved. For multi-step forms verify forward/back navigation retains intended values; for arrays verify remove/reorder affects the intended item. Check transformed input/output types with TypeScript.
 
 Completion: requested behavior works with the installed versions, server and client contracts agree, and actual checks and remaining limitations are reported. Templates are starting points, not evidence that the host application was tested.
 

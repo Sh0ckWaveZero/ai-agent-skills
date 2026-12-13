@@ -93,7 +93,7 @@ On conflict:
 2. Inspect both sides and the target context.
 3. Resolve only when the intended behavior is clear.
 4. Run focused checks.
-5. Continue with `git cherry-pick --continue`, or abort with `git cherry-pick --abort`.
+5. Stage only the resolved paths with `git add -- <paths>`, inspect `git diff --cached`, and run `git diff --cached --check`. Continue with `git cherry-pick --continue`, or abort with `git cherry-pick --abort`.
 
 For an empty cherry-pick, verify whether the change already exists in the target. Report it and skip only after verification.
 
@@ -104,7 +104,7 @@ Before pushing, confirm scope:
 ```bash
 git diff --name-status <remote>/<target>...HEAD
 git diff --stat <remote>/<target>...HEAD
-git diff --check
+git diff --check <remote>/<target>...HEAD
 git log --oneline <remote>/<target>..HEAD
 ```
 

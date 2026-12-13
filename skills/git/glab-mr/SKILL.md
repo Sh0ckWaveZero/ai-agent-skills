@@ -18,19 +18,21 @@ Fetch relevant refs and inspect existing MRs for the source/target pair before c
 
 Inspect repository MR templates and the existing MR description, including required sections and established language. Infer the title and description from the complete verified MR diff and ticket context, including previously committed changes. Use requested assignee/reviewer values, otherwise repository defaults if available; omit optional assignments when no evidence identifies them. Verify exact usernames before assigning them.
 
-If the current branch is the target, the default branch, or a protected branch, do not commit there. Create a working branch from it first, named by repository convention, and carry the uncommitted changes onto it. If the requested changes are already committed on that branch, tell the user and ask how to move them; do not rewrite or reset it.
+When a local commit or publication is requested and the current branch is the target, the default branch, or a protected branch, do not commit there. Create a working branch from it first, named by repository convention, and carry the uncommitted changes onto it. If the requested changes are already committed on that branch, tell the user and ask how to move them; do not rewrite or reset it.
 
-Completion: project/host, remote, a source branch that is not the target, target, requested publication scope, and existing MR state are known.
+Completion: project/host, remote, a distinct source branch (proposed for a local draft), target, requested publication scope, and existing MR state are known.
 
 ## 2. Select and verify changes
 
-Read unstaged and staged diffs and inspect relevant untracked files. Preserve unrelated work, including changes already in the index. Stage explicit paths or hunks only; if unrelated staged work would enter the commit, isolate the operation without discarding or committing that work.
+Read unstaged and staged diffs and inspect relevant untracked files. Preserve unrelated work, including changes already in the index. When committing, stage explicit paths or hunks only; if unrelated staged work would enter the commit, isolate the operation without discarding or committing that work.
 
 Exclude secrets, environment files, and local development configuration unless the user explicitly included a reviewed, safe change. Read the contents of untracked files before selecting them; `git diff <file>` does not show their content.
 
 Inspect both the selected local changes and the complete source-versus-target diff, including previously committed changes. Run repository-required checks and relevant tests. Record actual results, failures, and checks that could not run. Resolve failures within scope before publication; do not silently bypass hooks or claim unrun checks passed.
 
 Completion: the proposed commit and complete MR contain only the requested scope, and validation results are recorded.
+
+For a local draft only, leave the index and branches unchanged and skip step 3 unless the user separately requested local Git changes. Describe any uncommitted scope separately from the published branch.
 
 ## 3. Commit when needed
 
