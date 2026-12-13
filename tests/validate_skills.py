@@ -9,7 +9,9 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 skills = sorted((ROOT / "skills").glob("*/*/SKILL.md"))
 errors = []
-names = set()
+inventory = {}
+if not skills:
+    raise SystemExit("No skills found")
 for skill in skills:
     text = skill.read_text()
     frontmatter = re.match(r"\A---\n(.*?)\n---\n", text, re.S)
@@ -18,9 +20,10 @@ for skill in skills:
         continue
     fields = dict(re.findall(r"^([a-z-]+): (.+)$", frontmatter[1], re.M))
     name = fields.get("name")
-    if name != skill.parent.name or name in names:
+    if name != skill.parent.name or name in inventory:
         errors.append(f"{skill}: mismatched or duplicate name")
-    names.add(name)
+    mode = "user" if fields.get("disable-model-invocation") == "true" else "model"
+    inventory[skill.parent.name] = (skill.parent.relative_to(ROOT).as_posix(), mode)
     if not fields.get("description"):
         errors.append(f"{skill}: missing description")
     if fields.get("disable-model-invocation", "false") not in {"true", "false"}:
@@ -43,9 +46,14 @@ for document in [*readmes, *ROOT.glob("skills/**/*.md"), *ROOT.glob("tests/*.md"
 
 for readme_path in readmes:
     readme = readme_path.read_text()
-    for skill in skills:
-        if f"[{chr(96)}{skill.parent.name}{chr(96)}]" not in readme:
-            errors.append(f"{readme_path.name} missing {skill.parent.name}")
+    rows = re.findall(r"^\|\s*\[`([^`]+)`\]\((skills/[^)]+)\)\s*\|\s*([^|]+)\|", readme, re.M)
+    seen = set()
+    for name, path, mode in rows:
+        if name in seen or inventory.get(name) != (path.rstrip("/"), mode.strip()):
+            errors.append(f"{readme_path.name}: duplicate or incorrect skill entry for {name}")
+        seen.add(name)
+    for name in sorted(inventory.keys() - seen):
+        errors.append(f"{readme_path.name} missing {name}")
 if errors:
     raise SystemExit("\n".join(errors))
 print(f"PASS: {len(skills)} skills; metadata, fences, local resources, README inventory")

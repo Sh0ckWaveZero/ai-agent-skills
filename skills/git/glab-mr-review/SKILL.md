@@ -54,7 +54,11 @@ For authorized publication, prepare all bodies and anchors first. Format inline 
 
 Re-read the MR diff version and discussions immediately before writing. If base/start/head SHAs changed, refresh the affected review and anchors before publication. Skip equivalent existing feedback. Reuse authorization for the same requested review scope; ask only if the scope materially changes.
 
-Prefer supported installed `glab` commands. When the installed version has pending review comments (`glab mr note draft create`, then `glab mr note draft publish`), use them: the author gets one notification, and nothing is public if a step fails midway. `glab` inline options anchor to the latest diff version, not to the SHAs you reviewed, so compare the head SHA again right before each write. If inline options are unavailable, use the [GitLab Discussions API](https://docs.gitlab.com/api/discussions/#create-new-merge-request-thread):
+Prefer supported installed `glab` commands. Before queuing inline comments, inspect `glab mr note draft list <iid>` including all pages. Bulk publication sends every pending comment belonging to the current account on this MR. If unrelated drafts exist or the list is incomplete, leave them untouched and post only the requested findings individually. Check for overlapping drafts before posting to avoid duplicates.
+
+When the queue is empty, use supported `glab mr note draft create` commands and record the returned IDs. Immediately before `glab mr note draft publish <iid> --yes`, verify the complete pending set, bodies, positions and diff version against the authorized batch. If anything changed, withhold the batch and report pending IDs. After an uncertain result, reconcile pending drafts and published discussions before retrying.
+
+`glab` inline options anchor to the latest diff version, not to the SHAs you reviewed, so compare the head SHA again right before each write. If inline options are unavailable, use the [GitLab Discussions API](https://docs.gitlab.com/api/discussions/#create-new-merge-request-thread):
 
 - POST to `projects/:id/merge_requests/:merge_request_iid/discussions` with the prepared body and a text position.
 - Set `position[base_sha]`, `position[start_sha]`, and `position[head_sha]` from the verified diff version, with both old/new paths.

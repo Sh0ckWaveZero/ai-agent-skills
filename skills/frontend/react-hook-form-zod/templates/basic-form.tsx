@@ -37,7 +37,8 @@ export function BasicForm({ endpoint }: { endpoint: string }) {
   return (
     <form onSubmit={submit} noValidate>
       <label htmlFor="email">Email</label>
-      <input id="email" type="email" autoComplete="email" {...register('email')}
+      <input id="email" type="email" autoComplete="email" {...register('email', { onChange: () => setSaved(false) })}
+        readOnly={isSubmitting}
         aria-invalid={Boolean(errors.email)}
         aria-describedby={errors.email ? 'email-error' : undefined} />
       {errors.email && <p id="email-error" role="alert">{errors.email.message}</p>}

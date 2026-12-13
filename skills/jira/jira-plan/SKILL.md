@@ -65,7 +65,7 @@ Format the plan using the appropriate template below.
 ```markdown
 ## Implementation Plan: [Ticket ID] — [Summary]
 
-**Type:** Feature / Story
+**Type:** [Actual Jira issue type]
 **Priority:** [Priority]
 
 ### Overview
@@ -148,7 +148,7 @@ Include this section in either plan template only when the ticket affects user-f
 
 ### Step 4: Create Todo List
 
-Use the available task/planning tool if present; otherwise return a Markdown checklist. Sequence work by dependencies and risk, including verification as part of the relevant implementation step. Keep items pending until execution actually begins.
+Use a session-local planning tool if available. Otherwise return a Markdown checklist. Do not create external tasks or Jira sub-tasks for this checklist. Sequence work by dependencies and risk, including verification as part of the relevant implementation step. Keep items pending until execution actually begins.
 
 ### Step 5: Complete the planning handoff
 
@@ -160,4 +160,4 @@ Completion: every known AC has an implementation and verification step; dependen
 
 - Missing AC or description makes the plan provisional; ask only for information necessary to resolve material ambiguity.
 - For sub-tasks, preserve their dependencies and boundaries rather than automatically including unrelated linked work.
-- This skill does not post to Jira. After implementation, explicitly invoke `jira-cr` or `jira-bug` if available; when installed alone, provide an evidence-based local summary and use available Jira tools only when publication is requested.
+- This skill does not post to Jira. After implementation, report the evidence locally. Use `jira-cr` or `jira-bug` only when explicitly invoked. Publishing requires a separate instruction to post, which may be part of the original request.

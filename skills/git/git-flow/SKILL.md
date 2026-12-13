@@ -32,7 +32,7 @@ Customer site variant — prefix the branch with `<site>-` and swap the base/tar
 <site>-release/vX.Y.Z
 ```
 
-If the ticket already has a branch (check `git branch -a` for the ticket), continue on it instead of creating a new one. Some existing branches carry a base-branch suffix such as `feature/MPD-XXX-desc-develop` — keep that suffix when continuing.
+Check `git branch -a` and remote MR/PR history for the ticket. Continue on an existing branch only when its base, scope and intended target match. A merged branch or a backport for another target may share the same ticket key. Some existing branches carry a base-branch suffix such as `feature/MPD-XXX-desc-develop` — keep that suffix when continuing.
 
 ## Commit Message — match the repo's existing style first
 

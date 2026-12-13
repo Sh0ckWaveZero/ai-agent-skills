@@ -41,7 +41,7 @@ For a public page, open its URL directly. If the project requires a session help
 
 1. Tell the user if the helper signs other sessions out. Do not rerun it needlessly.
 2. Write the helper's JSON output to `<dir>/s.json`. Never print the login URL or token.
-3. Run `scripts/launch-redirect.py <ISSUE-KEY>` in the background, then open `http://127.0.0.1:9777/` with the selected capture tool.
+3. Run `python3 -I scripts/launch-redirect.py <ISSUE-KEY>` in the background, then open `http://127.0.0.1:9777/` with the selected capture tool.
 
 The redirect consumes `s.json` once, including on failed navigation. A busy port does not consume it. The separate caption browser does not share the interactive session, so its caption page must be independently accessible.
 
@@ -116,7 +116,7 @@ The script does not draw arrows or unnumbered shapes. If one is needed, save the
 
 ## 4. Add captions
 
-Document each shot in `shots.json` using the fields described at the top of `scripts/shoot.mjs`. Use the same file stem as its raw image. Set `clip.width` to the raw image width in CSS pixels, and `clip.height` to the desired height. Set `viewport` wide enough for every clip. Set `baseUrl` and `captionPath` to a page accessible to the separate caption browser.
+Document each shot in `shots.json` using the fields described at the top of `scripts/shoot.mjs`. Set each `file` to the exact filename in `raw/`, including its extension (for example `01-stock.png`). Each output stem must be unique, even across extensions and letter case. The script checks inputs before launching Chrome and never substitutes another extension for a missing file. Set `clip.width` to the raw image width in CSS pixels, and `clip.height` to the desired height. Set `viewport` wide enough for every clip. Set `baseUrl` and `captionPath` to a page accessible to the separate caption browser.
 
 Write each caption in the story's language, in this order:
 
@@ -149,7 +149,7 @@ The script adds an address strip from `baseUrl` and the shot's `url`, excluding 
 
 - Open the output images. Check the crop, resolution, caption, Thai text, and displayed numbers. Check that each frame follows its element's edge and that no pin covers evidence. Check that relevant subtotals add up. The output width is `scale` times `clip.width`; the raw image must have enough detail.
 - Check the script's `loaded fonts:` output when using an app font. Thai text must not render as boxes.
-- Report AC mismatches, states not captured or not tried, and any session invalidated. Use only test or seed data. Blur or skip real patient data, or disclose that apparent test data was not verified.
+- Report AC mismatches, states not captured or not tried, and any session invalidated. Use only test or seed data. If test data cannot be verified, redact identifying details in a copy before delivery or skip the image. Never deliver identifiable patient data.
 - Close an `agent-browser` session or Chrome DevTools page only if you created it for this task; preserve user-owned sessions and pages. After a caption-script crash, run `node scripts/shoot.mjs <ISSUE-KEY> --clean` to remove its profile. `--keep-profile` retains it.
 - Deliver the files in AC order with their captions. Use `SendUserFile` if available. Otherwise run `node scripts/shoot.mjs <ISSUE-KEY> --reveal` and provide the absolute `out` directory path.
 - Name outputs `NN-slug.<ext>` and use the same names in CR cells, for example `รอแนบภาพ: 01-stock.webp`. Do not attach files to Jira unless the user asks.

@@ -5,7 +5,7 @@ description: Estimate Jira Story Points from a ticket's requirements, acceptance
 
 # Jira Story Point Estimator
 
-Estimate the total effort for a PBI to reach the team's Definition of Done (DoD), using Jira evidence and the team's Fibonacci scale. The estimate includes implementation, testing, review, documentation/configuration, and the work needed to push or release the PBI when those activities are part of the DoD. Produce a local estimate by default. An explicit instruction to estimate and update authorizes the specified write after preparing the estimate; ask only if the destination field or intended value remains ambiguous.
+Estimate the total effort for a PBI to reach the team's Definition of Done (DoD), using Jira evidence and the team's verified scale. The estimate includes implementation, testing, review, documentation/configuration, and the work needed to push or release the PBI when those activities are part of the DoD. Produce a local estimate by default. An explicit instruction to estimate and update authorizes the specified write after preparing the estimate; ask only if the destination field or intended value remains ambiguous.
 
 ## Workflow
 
@@ -98,4 +98,4 @@ Keep the recommendation to one primary value. Use a range only to expose uncerta
 - Distinguish missing acceptance criteria from technical uncertainty.
 - If comparable issues disagree widely, report the spread and lower confidence; do not average blindly.
 - Flag requirements that are too broad, cross-team, or uncertain for reliable sizing and propose a split.
-- Perform only the explicitly requested write. Resolve the project's actual Story Point field and supported value before updating; re-read it afterward. Report the verified value or failure. Updating points does not authorize a comment or status transition.
+- Perform only the explicitly requested write. Resolve the project's actual Story Point field and supported value. Re-read the field before writing. If it already matches, skip the write. If someone changed it since estimation, reconcile the new value with the request before overwriting it. Verify the result after writing, including after a timeout, before considering a retry. Report the verified value or failure. Updating points does not authorize a comment or status transition.

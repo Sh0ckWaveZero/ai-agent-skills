@@ -18,7 +18,7 @@ This skill covers:
 - Drafting and confirming summary, description, acceptance criteria, labels, components, priority, parent, fix versions, and custom fields.
 - Creating and verifying the new issue.
 
-Do not edit, transition, comment on, assign, link, or log work on an existing issue in this skill. For a CR or bug summary comment, use `jira-cr` or `jira-bug` when installed. For any other change to an existing issue, tell the user this skill does not cover it, and handle the request outside this skill.
+Do not edit, transition, comment on, assign, link, or log work on an existing issue in this skill. For a CR or bug summary comment, use `jira-cr` or `jira-bug` only when explicitly invoked. For any other change to an existing issue, tell the user this skill does not cover it, and handle the request outside this skill.
 
 ## Required Inputs
 
@@ -48,7 +48,7 @@ The names below are the Atlassian MCP tool names without their prefix. The prefi
 7. `createJiraIssue` — create the ticket after confirmation.
 8. `getJiraIssue` — verify the created issue using the returned key or ID.
 
-Do not assume a prefix, and do not guess IDs returned by metadata tools. If a tool is missing, name it to the user and stop before creating anything.
+Do not assume a prefix, and do not guess IDs returned by metadata tools. Check for equivalent operations in the live connector, including generic operation runners. If a required capability is missing, explain the gap and return a local draft. Missing optional tools do not block unrelated fields.
 
 ## Cloud ID Resolution
 
@@ -76,7 +76,7 @@ Create a compact, actionable ticket:
 - Preserve URLs and issue keys exactly.
 - Keep user-provided terminology and identifiers unchanged unless normalization is necessary for Jira fields.
 
-Use Markdown content unless the user explicitly needs Atlassian Document Format. Pass `contentFormat: "markdown"` to the create tool for ordinary descriptions.
+Use Markdown by default when supported. For an explicit format such as ADF, check the live create schema for direct support. If unsupported, return a local draft in the requested format and explain the limitation. Do not substitute another format without authorization.
 
 ## Build the Create Payload
 
@@ -87,7 +87,7 @@ Prepare these fields for `createJiraIssue`:
 - `issueTypeName`
 - `summary`
 - `description`
-- `contentFormat: "markdown"` unless ADF is required
+- The selected format using the live schema (default `contentFormat: "markdown"` when supported)
 - `parent` only for a valid sub-task or explicitly requested parent relationship
 - `assignee_account_id` only after account lookup
 - `additional_fields` for priority, labels, components, fix versions, due date, and custom fields
@@ -114,7 +114,7 @@ Before calling `createJiraIssue`, show a concise preview containing:
 - Assignee, parent, priority, labels, components, fix versions, and custom fields.
 - Any inferred values, unresolved assumptions, or likely duplicates.
 
-Obtain confirmation before creation. If required information is missing, ask for it instead of creating a partial ticket. For a bulk request, list every intended ticket and obtain explicit approval for the full scope.
+A draft-only request ends with the preview. An explicit request to create the verified ticket counts as confirmation. Ask for approval only if the intended write is still unclear or the scope changed. If required information is missing, ask for it instead of creating a partial ticket. For a bulk request, list every intended ticket and verify the full set is authorized before writing.
 
 ## Create and Verify
 

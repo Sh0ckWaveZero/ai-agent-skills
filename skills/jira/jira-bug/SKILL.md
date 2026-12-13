@@ -17,7 +17,7 @@ User-invoked: `/jira-bug` — use this skill explicitly when asked to generate a
 
    - Discover the available Jira tools by capability: site discovery, issue retrieval, comment listing, and comment creation. Tool names vary by agent; use the configured equivalents rather than assuming a fixed MCP namespace or shell-tool name.
    - Resolve the intended site and issue key from the user and project context. If multiple sites remain plausible, ask before selecting one.
-   - Fetch the issue and existing comments. Follow comment pagination until the relevant prior summaries are found or all available comments have been checked. If access is incomplete, state that limitation and do not claim no prior summary exists.
+   - Fetch the issue and existing comments. Read all available pages unless newest-first ordering is verified and the latest qualifying summary has been found. Compare creation timestamps across pages. If access is incomplete, state that limitation and do not claim no prior summary exists.
    - Extract the **Summary**, **Description**, and any bug reproduction steps or expected results from the issue.
 2. **Detect Previous Bug Summary**:
 
@@ -63,8 +63,8 @@ User-invoked: `/jira-bug` — use this skill explicitly when asked to generate a
    | Version           | The list of versions must be hotfix after this card is done. |
    ```
 
-   - The `Version` row text in the template is an instruction to the developer, not content. Replace it with the list of versions to hotfix when the ticket, the user, or the previous summary provides it. If the list is unknown, keep the instruction text, tell the user in your reply that no list was provided, and do not infer versions.
-   - **HTML is the comment format.** The Markdown template defines content and order. Build the comment as HTML with paragraphs, an `<h1>` for `Bug`, and two tables using `<table>`, `<tr>`, `<th>`, and `<td>`. Use bold and color `#ff5630` for the heading where supported by the tool's format guide. Keep each bug row’s number in a paragraph inside its Summary cell, followed by a `<ul>` with one `<li>` per detail.
+   - The `Version` row text in the template is an instruction to the developer, not content. Replace it with the list of versions to hotfix when the ticket, the user, or the previous summary provides it. If the list is unknown, write `ยังไม่ระบุเวอร์ชันที่ต้องทำ hotfix` or its equivalent in the summary language, tell the user in your reply that no list was provided, and do not infer versions.
+   - **Use HTML by default.** If the user specifies a different format such as ADF, verify direct support in the live write schema first. When unsupported, return a local draft in the requested format and explain the limitation. Never silently substitute HTML or Markdown. For other supported formats preserve the same content and order using their native structures. Apply HTML markup and tool options only when using HTML. The Markdown template defines content and order. Build the comment as HTML with paragraphs, an `<h1>` for `Bug`, and two tables using `<table>`, `<tr>`, `<th>`, and `<td>`. Use bold and color `#ff5630` for the heading where supported by the tool's format guide. Keep each bug row’s number in a paragraph inside its Summary cell, followed by a `<ul>` with one `<li>` per detail.
    - **Publish through Atlassian MCP with HTML**: inspect the live schema of a comment creation tool accepting `contentFormat: "html"` (for example `addOrEditJiraIssueComment`). Before authoring tables or inline media, obtain its HTML format guide (for that tool, call the generic operation runner with `name=getContentFormatGuide` and `inputs={toolName: "addOrEditJiraIssueComment"}`). Follow the supported HTML shapes, pass the HTML string as `commentBody`, and set `contentFormat: "html"`. Omit `commentId` to create a new comment.
      - Escape dynamic text and attribute values. Use the guide's supported media markup for images in their intended cells; preserve existing evidence only when it is valid and accessible.
      - If HTML is unsupported or the HTML feature is disabled, do not send HTML as Markdown or literal text. Return the HTML draft and explain which tool or capability was unavailable.
@@ -72,7 +72,7 @@ User-invoked: `/jira-bug` — use this skill explicitly when asked to generate a
    - **Write for the whole team** (developers, BA, QA). A reader should understand each row without reading the code:
      - Describe each row from the user's side: what the user does and what they see, using screen names. Explain any technical term you cannot avoid.
      - Write each status in plain language, in the summary's language. In Thai use `ทดสอบผ่าน`, `ทดสอบไม่ผ่าน`, `ยังไม่ได้ทดสอบ`, or `ยังยืนยันไม่ได้`. Use a tested status only when a check was actually run or reported, such as a reproduction rerun, a UAT result, or a test run, and always state the result. Add the scope in a few words, and the source when someone else ran it, for example `ทดสอบผ่านบน UAT โดย QA (comment 170406)`. Never write a bare `ทดสอบแล้ว`. Reading the code is not a test.
-     - Put a before and after screenshot pair in the Screenshots cell when both exist.
+     - Use only redacted evidence suitable for the issue audience. Do not upload new files without an explicit attachment request. Put a before and after screenshot pair in the Screenshots cell when both exist.
      - In the Features / Issues cell, add a `ควรทดสอบซ้ำ:` line naming the nearby screens or features the fix can affect, found by checking the callers. Leave the line out when no callers were checked.
      - Mark behavior the bug did not call for with `(เพิ่มนอกบั๊กนี้)` in the Features / Issues cell so BA and QA can confirm it.
      - Before posting, reread the comment and cut filler, repeated points, and wording that sounds machine-written.
@@ -80,7 +80,7 @@ User-invoked: `/jira-bug` — use this skill explicitly when asked to generate a
 
    - **First Bug summary on the ticket**: add a brief line at the top stating that this is an AI-generated Bug CR summary based on the inspected change scope. Keep the words `AI-generated Bug CR summary` in English exactly as written, whatever the summary's language; the next run finds this comment by them.
    - **A previous Bug summary already exists**: the new comment must reference the old one so readers can follow the update history:
-     - Open with an update banner instead of the first-time line, as the first HTML paragraph, e.g. `🔄 Updated Bug CR summary — supersedes the previous summary posted on 2026-08-19 (comment 400128).` Keep the words `Updated Bug CR summary` in English exactly as written. Link to the previous comment when possible: `https://<site>.atlassian.net/browse/<TICKET>?focusedCommentId=<commentId>#comment-<commentId>`.
+     - Open with an update banner instead of the first-time line, as the first paragraph, e.g. `🔄 Updated Bug CR summary — supersedes the previous summary posted on 2026-08-19 (comment 400128).` Keep the words `Updated Bug CR summary` in English exactly as written. Link to the previous comment when possible: `https://<site>.atlassian.net/browse/<TICKET>?focusedCommentId=<commentId>#comment-<commentId>`.
      - Do not add a changes section. Update the tables in place. If the previous summary says something the current code contradicts, correct it in the table and name the correction in the banner line.
      - Carry forward still-valid information from the previous summary that the diff cannot regenerate (e.g., screenshots, hotfix Version list) — if they still apply, state so explicitly instead of silently dropping them.
      - Keep the same language as the previous summary unless the user asks for a different language.
@@ -89,7 +89,7 @@ User-invoked: `/jira-bug` — use this skill explicitly when asked to generate a
    - Prepare the complete comment first. A request to summarize or review ends with a local draft unless publication was explicitly requested. If the user already asked to post it, continue without asking again. If publication is needed but not yet authorized, request approval only for the completed, reviewable draft.
    - Before publishing, confirm the issue and re-read relevant prior summaries to avoid duplicates or superseding a newer update. If the selected changes moved since analysis, refresh the evidence and draft first.
    - Preserve existing comments; this workflow creates a linked follow-up comment rather than deleting or overwriting history.
-   - Publish the HTML comment to the verified issue through the Atlassian MCP comment tool selected above.
+   - Publish to the verified issue in the selected format through the Atlassian MCP comment tool selected above.
 
 7. **Verify the Result**:
 
